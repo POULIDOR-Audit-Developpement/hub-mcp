@@ -106,7 +106,7 @@ class TestMCPHubTools:
                 params=CallToolRequestParams(name="hub_app_list", arguments={}),
             )
             result = await server.request_handlers[CallToolRequest](req)
-            mock_call.assert_called_once_with("/api/apps/", method="GET")
+            mock_call.assert_called_once_with("/api/apps/", method="GET", params={})
             assert "test-app" in result.root.content[0].text
 
     @pytest.mark.asyncio
@@ -186,7 +186,7 @@ class TestMCPHubTools:
                 params=CallToolRequestParams(name="hub_user_list", arguments={}),
             )
             result = await server.request_handlers[CallToolRequest](req)
-            mock_call.assert_called_once_with("/api/users/", method="GET")
+            mock_call.assert_called_once_with("/api/users/", method="GET", params={})
             assert "admin" in result.root.content[0].text
 
     @pytest.mark.asyncio
@@ -417,3 +417,57 @@ class TestMCPHubTools:
             )
             result = await server.request_handlers[CallToolRequest](req)
             mock_call.assert_called_once_with("/api/test", method="POST", json={"key": "value"})
+
+    # --- Outils destructeurs ---
+
+    @pytest.mark.asyncio
+    async def test_hub_app_delete(self, server):
+        from hub_mcp.tools import register_all_tools
+        register_all_tools(server)
+        with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
+            mock_call.return_value = {"ok": True}
+            req = CallToolRequest(
+                method="tools/call",
+                params=CallToolRequestParams(name="hub_app_delete", arguments={"app_id": 5}),
+            )
+            result = await server.request_handlers[CallToolRequest](req)
+            mock_call.assert_called_once_with("/api/apps/5", method="DELETE")
+
+    @pytest.mark.asyncio
+    async def test_hub_user_delete_destructive(self, server):
+        from hub_mcp.tools import register_all_tools
+        register_all_tools(server)
+        with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
+            mock_call.return_value = {"ok": True}
+            req = CallToolRequest(
+                method="tools/call",
+                params=CallToolRequestParams(name="hub_user_delete", arguments={"user_id": 42}),
+            )
+            result = await server.request_handlers[CallToolRequest](req)
+            mock_call.assert_called_once_with("/api/users/42", method="DELETE")
+
+    @pytest.mark.asyncio
+    async def test_hub_backup_restore(self, server):
+        from hub_mcp.tools import register_all_tools
+        register_all_tools(server)
+        with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
+            mock_call.return_value = {"ok": True}
+            req = CallToolRequest(
+                method="tools/call",
+                params=CallToolRequestParams(name="hub_backup_restore", arguments={"app_slug": "myapp", "backup_id": 7}),
+            )
+            result = await server.request_handlers[CallToolRequest](req)
+            mock_call.assert_called_once_with("/api/apps/myapp/backup/7/restore", method="POST")
+
+    @pytest.mark.asyncio
+    async def test_hub_pki_revoke_cert(self, server):
+        from hub_mcp.tools import register_all_tools
+        register_all_tools(server)
+        with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
+            mock_call.return_value = {"ok": True}
+            req = CallToolRequest(
+                method="tools/call",
+                params=CallToolRequestParams(name="hub_pki_revoke_cert", arguments={"app_slug": "myapp", "cert_id": 3}),
+            )
+            result = await server.request_handlers[CallToolRequest](req)
+            mock_call.assert_called_once_with("/api/pki/apps/myapp/certificates/3/revoke", method="POST")
