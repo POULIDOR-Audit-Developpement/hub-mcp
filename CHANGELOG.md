@@ -1,5 +1,14 @@
 # Changelog — hub-mcp
 
+## [0.2.0] — 21 juillet 2026
+
+### Ajouté — Mode standalone (piloter le Hub hors app)
+
+- **Nouveau** : `hub_mcp/standalone_client.py` — client HTTP direct (httpx) permettant à hub-mcp de piloter le Hub **sans dépendre du `backend` d'une app**. Utile pour le méta-repo POULIDOR, où `backend.hub_client` n'existe pas.
+- **Configuration** via variables d'environnement : `HUB_BASE_URL`, `HUB_ADMIN_USERNAME`, `HUB_ADMIN_PASSWORD`. Authentification au 1ᵉʳ appel (`POST /api/auth/token`, `grant_type=password`), token mis en cache, re-login automatique sur `401`.
+- **Fallback transparent** dans `_LazyHubClient._resolve()` : mode app (`backend.hub_client`) en priorité, puis mode standalone (httpx) si le paquet `backend` est absent. Les lambdas de `tools.py` n'ont pas à changer — le contrat `call_hub_endpoint(path, method, json)` est identique.
+- **Intégration méta-repo** : déclaration du serveur MCP `hub` dans `opencode.json` (`cd hub-mcp && python3 -m hub_mcp.server`), creds via `.secrets` (sourcé par `~/.bashrc`).
+
 ## [0.1.1] — 5 juillet 2026
 
 ### Fix

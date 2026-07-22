@@ -13,12 +13,19 @@ from mcp.types import Tool, TextContent
 
 
 class _LazyHubClient:
-    """Proxy a resolution paresseuse vers backend.hub_client.
+    """Proxy a resolution paresseuse vers un client Hub.
 
-    Le MCP `hub` est concu pour tourner depuis une app generee depuis
-    HUBapp_TEMPLATE_base, qui expose le paquet `backend`. L'import est differe :
-    le serveur MCP demarre (et liste ses tools) meme hors app ; seuls les
-    appels d'outils echouent alors, avec un message explicite.
+    Deux modes, résolus au premier appel d'outil :
+
+    1. **Mode app** : ``backend.hub_client`` (depuis une app générée par
+       ``HUBapp_TEMPLATE_base``, qui expose le paquet ``backend``).
+    2. **Mode standalone** : ``hub_mcp.standalone_client.StandaloneHubClient``
+       (client HTTP direct via httpx). Utilisé hors app — typiquement depuis le
+       méta-repo POULIDOR — configuré par ``HUB_BASE_URL`` /
+       ``HUB_ADMIN_USERNAME`` / ``HUB_ADMIN_PASSWORD``.
+
+    Le serveur MCP démarre (et liste ses tools) même si aucun backend n'est
+    joignable ; seuls les appels d'outils échouent alors, avec un message clair.
     """
 
     _client = None
@@ -26,15 +33,22 @@ class _LazyHubClient:
     @classmethod
     def _resolve(cls):
         if cls._client is None:
+            # 1. Mode app : backend.hub_client (depuis une app HUBapp_TEMPLATE_base)
             try:
                 from backend.hub_client import hub_client as real
-            except Exception as exc:
-                raise RuntimeError(
-                    "hub_mcp: paquet `backend` introuvable. Le MCP `hub` doit etre "
-                    "lance depuis une app generee depuis HUBapp_TEMPLATE_base (ou un "
-                    "repo exposant `backend.hub_client`)."
-                ) from exc
-            cls._client = real
+                cls._client = real
+            except Exception:
+                # 2. Mode standalone : client HTTP direct (depuis le méta-repo, via env)
+                try:
+                    from hub_mcp.standalone_client import StandaloneHubClient
+                    cls._client = StandaloneHubClient()
+                except Exception as exc2:
+                    raise RuntimeError(
+                        "hub_mcp: aucun backend utilisable. Soit lancer depuis une app "
+                        "HUBapp_TEMPLATE_base (expose `backend.hub_client`), soit définir "
+                        "les variables d'env HUB_BASE_URL / HUB_ADMIN_USERNAME / "
+                        "HUB_ADMIN_PASSWORD pour le mode standalone (ex: méta-repo, dans .secrets)."
+                    ) from exc2
         return cls._client
 
     def __getattr__(self, name):
