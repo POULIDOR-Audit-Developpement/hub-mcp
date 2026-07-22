@@ -1,5 +1,11 @@
 # Changelog — hub-mcp
 
+## [0.2.1] — 21 juillet 2026
+
+### Fix — standalone client
+
+- **Corrigé** : `call_hub_endpoint` ne suivait pas les redirects HTTP. Or FastAPI redirige souvent les routes sans trailing slash (`/api/apps` → `307 /api/apps/`) → l'appel retournait un body vide non-JSON → échec silencieux des outils concernés (ex: `hub_app_list`). Ajout de `follow_redirects=True` sur la requête httpx. Validé : `hub_app_list` retourne désormais la liste des apps (ex: `canari`).
+
 ## [0.2.0] — 21 juillet 2026
 
 ### Ajouté — Mode standalone (piloter le Hub hors app)

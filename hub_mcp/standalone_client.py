@@ -83,7 +83,10 @@ class StandaloneHubClient:
             # 2 tentatives max : la 2e après un re-login si 401 (token expiré).
             for attempt in (1, 2):
                 headers = {"Authorization": f"Bearer {self._token}"}
-                r = httpx.request(method, url, json=json, headers=headers, timeout=30)
+                # follow_redirects=True : FastAPI redirige souvent les routes sans
+                # trailing slash (ex: /api/apps → 307 /api/apps/). Sans ça, l'appel
+                # retourne un body vide non-JSON.
+                r = httpx.request(method, url, json=json, headers=headers, timeout=30, follow_redirects=True)
                 if r.status_code == 401 and attempt == 1:
                     self._login()
                     continue
