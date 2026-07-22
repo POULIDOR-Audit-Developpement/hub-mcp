@@ -1,5 +1,28 @@
 # Changelog — hub-mcp
 
+## [0.3.0] — 22 juillet 2026
+
+### Fix — resynchronisation des outils avec les routes réelles du Hub (v3.12)
+
+Audit en live (IA → MCP → Hub) du parc d'outils sur le canari : 16 routes cassées
+corrigées sur les 77 déclarées. Le catalogue passe de 77 à 65 outils.
+
+- **Corrigé (4 remappages)** :
+  - `hub_config` : `/api/config` n'existe pas → `/api/config/hub-host`.
+  - `hub_admin_settings` : `/api/admin/settings` n'existe pas → `/api/settings/{key}` (ajout du paramètre requis `key`).
+  - `hub_admin_ports_status` : `/api/admin/ports/status` → `/api/apps/admin/ports/status`.
+  - `hub_backup_trigger` : `/api/apps/backup/trigger` (404) → `/api/apps/{app_slug}/backup/trigger` (ajout du paramètre requis `app_slug`).
+- **Supprimé (12 outils sans route réelle)** :
+  - `hub_pki_*` (×3) : aucun router `/api/pki` monté (pki.py = module CLI).
+  - `hub_design_*` (×3) : aucun router `/api/design-system` n'existe.
+  - `hub_admin_info` : `/api/admin/hub-info` inexistant.
+  - `hub_admin_dns_status` : aucune route DNS dans le Hub.
+  - `hub_discovery_proxy` : `/api/discovery/proxy` inexistant.
+  - `hub_backup_export_env` / `hub_backup_import_env` : `/api/admin/backup/{export,import}` inexistants.
+  - `hub_user_reset_password` : aucune route `/admin/reset-password`.
+- **Tests** : 3 tests obsolètes retirés, 3 tests ajoutés (remappages), `test_hub_config` mis à jour. 30/30 passent.
+- **Permissions** : les outils ciblant des endpoints réservés aux utilisateurs (apps/users/audit/messages admin) renvoient `403` en mode app (token Service Account) — comportement attendu (`get_current_user` vs `get_current_entity` dans `hub/app/auth.py`). Pour piloter le Hub en admin, utiliser le mode standalone (`HUB_ADMIN_USERNAME/PASSWORD`, déjà présent en 0.2.0) qui obtient un token utilisateur.
+
 ## [0.2.1] — 21 juillet 2026
 
 ### Fix — standalone client
