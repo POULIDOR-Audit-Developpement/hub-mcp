@@ -1,5 +1,22 @@
 # Changelog — hub-mcp
 
+## [0.3.1] — 31 juillet 2026
+
+### 📣 Pour les utilisateurs
+- **Corrigé** : Les outils MCP du Hub sont de nouveau fonctionnels en mode standalone
+  (méta-repo POULIDOR). Tous les outils Hub (apps, users, backup, audit, config…)
+  étaient inaccessibles depuis le mode standalone — ils répondent à nouveau normalement.
+
+### ⚡ Fix — standalone client async/await mismatch
+
+- **Corrigé** : `StandaloneHubClient.call_hub_endpoint` était synchrone (`def`) alors
+  que `call_tool()` l'appelle via `await handler(...)`. En mode standalone (méta-repo
+  POULIDOR), le handler lambda retournait un `dict` au lieu d'une coroutine, causant
+  `"object dict can't be used in 'await' expression"` sur **tous** les outils Hub.
+  Passage en `async def` : la signature est désormais compatible avec le contrat
+  attendu par `tools.py`. Le mode app (backend hub_client déjà `async`) n'était pas
+  affecté.
+
 ## [0.3.0] — 22 juillet 2026
 
 ### Fix — resynchronisation des outils avec les routes réelles du Hub (v3.12)

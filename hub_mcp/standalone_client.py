@@ -71,7 +71,7 @@ class StandaloneHubClient:
             )
         self._token = token
 
-    def call_hub_endpoint(self, path: str, method: str = "GET", json=None, **_kwargs):
+    async def call_hub_endpoint(self, path: str, method: str = "GET", json=None, **_kwargs):
         """Appelle une route du Hub et retourne le JSON (ou le texte sinon).
 
         Signature compatible avec ``backend.hub_client.hub_client.call_hub_endpoint``.
