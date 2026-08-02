@@ -1,3 +1,4 @@
+import json
 import pytest
 import sys
 import os
@@ -262,20 +263,19 @@ class TestMCPHubTools:
         from hub_mcp.tools import register_all_tools
         register_all_tools(server)
 
-        with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
-            mock_call.return_value = {"token": "bt-xxx", "id": 1}
-            req = CallToolRequest(
-                method="tools/call",
-                params=CallToolRequestParams(
-                    name="hub_auth_create_bootstrap_token",
-                    arguments={"app_slug": "myapp", "scope": "register"}
-                ),
-            )
-            result = await server.request_handlers[CallToolRequest](req)
-            mock_call.assert_called_once_with(
-                "/api/apps/bootstrap-tokens", method="POST",
-                json={"app_slug": "myapp", "scope": "register"}
-            )
+        req = CallToolRequest(
+            method="tools/call",
+            params=CallToolRequestParams(
+                name="hub_auth_create_bootstrap_token",
+                arguments={"app_id": 42, "scope": "register"}
+            ),
+        )
+        result = await server.request_handlers[CallToolRequest](req)
+        # result.root est un CallToolResult avec .content (liste de TextContent)
+        text = result.root.content[0].text
+        data = json.loads(text)
+        assert "error" in data
+        assert "bootstrap" in data["error"].lower()
 
     # --- Backup & Restore ---
 

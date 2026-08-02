@@ -71,10 +71,11 @@ class StandaloneHubClient:
             )
         self._token = token
 
-    async def call_hub_endpoint(self, path: str, method: str = "GET", json=None, **_kwargs):
+    async def call_hub_endpoint(self, path: str, method: str = "GET", json=None, params=None, data=None, **_kwargs):
         """Appelle une route du Hub et retourne le JSON (ou le texte sinon).
 
         Signature compatible avec ``backend.hub_client.hub_client.call_hub_endpoint``.
+        Accepte ``params`` (query string) et ``data`` (form-encoded body).
         """
         with self._lock:
             if self._token is None:
@@ -86,7 +87,7 @@ class StandaloneHubClient:
                 # follow_redirects=True : FastAPI redirige souvent les routes sans
                 # trailing slash (ex: /api/apps → 307 /api/apps/). Sans ça, l'appel
                 # retourne un body vide non-JSON.
-                r = httpx.request(method, url, json=json, headers=headers, timeout=30, follow_redirects=True)
+                r = httpx.request(method, url, json=json, params=params, data=data, headers=headers, timeout=30, follow_redirects=True)
                 if r.status_code == 401 and attempt == 1:
                     self._login()
                     continue
@@ -100,3 +101,72 @@ class StandaloneHubClient:
                 except ValueError:
                     return r.text
             return None
+
+    # --- Propriétés et méthodes attendues par les handlers tools.py ---
+
+    @property
+    def is_registered(self) -> bool:
+        """En mode standalone, pas d'enregistrement d'app locale."""
+        return False
+
+    @property
+    def credentials(self):
+        """En mode standalone, pas de credentials locales."""
+        return None
+
+    async def discover_services(self) -> dict:
+        """GET /api/apps/discover — liste les services partagés."""
+        result = await self.call_hub_endpoint("/api/apps/discover", method="GET")
+        # Transformer en dict {slug: info} pour compatibilité avec le handler existant
+        if isinstance(result, dict) and "shared_services" in result:
+            return {s["slug"]: s for s in result["shared_services"]}
+        return result
+
+    async def fetch_jwks(self) -> dict:
+        """GET /api/auth/.well-known/jwks.json — récupère les clés JWKS."""
+        return await self.call_hub_endpoint("/api/auth/.well-known/jwks.json", method="GET")
+
+    async def get_m2m_token(self) -> str | None:
+        """POST /api/auth/token avec client_credentials — obtient un token M2M."""
+        try:
+            result = await self.call_hub_endpoint(
+                "/api/auth/token", method="POST",
+                data={"grant_type": "client_credentials"},
+            )
+            return result.get("access_token") if isinstance(result, dict) else None
+        except Exception:
+            return None
+
+    async def call_discovered_service(self, service_slug: str, endpoint: str,
+                                      method: str = "GET", json=None) -> dict:
+        """Appelle un endpoint d'un service découvert via le Hub.
+
+        Résout l'URL du service via ``discover_services``, puis appelle l'endpoint.
+        """
+        services = await self.discover_services()
+        svc = services.get(service_slug)
+        if not svc:
+            raise RuntimeError(
+                f"hub_mcp standalone: service '{service_slug}' non trouvé "
+                f"parmi les services découverts"
+            )
+        api_url = svc.get("api_url") or svc.get("url") or ""
+        if not api_url:
+            raise RuntimeError(
+                f"hub_mcp standalone: service '{service_slug}' sans api_url"
+            )
+        full_url = f"{api_url.rstrip('/')}{endpoint}"
+        with self._lock:
+            if self._token is None:
+                self._login()
+            headers = {"Authorization": f"Bearer {self._token}"}
+            r = httpx.request(method, full_url, json=json, headers=headers, timeout=30, follow_redirects=True)
+            if r.status_code >= 400:
+                raise RuntimeError(
+                    f"hub_mcp standalone: {method} {full_url} → HTTP {r.status_code} "
+                    f": {r.text[:300]}"
+                )
+            try:
+                return r.json()
+            except ValueError:
+                return {"text": r.text}

@@ -402,22 +402,24 @@ TOOLS = [
     ),
     Tool(
         name="hub_auth_create_bootstrap_token",
-        description="Cree un token bootstrap pour une application (admin requis).",
+        description="Cree un token bootstrap pour une application (admin requis). [Fonctionnalite non disponible dans cette version du HUB]",
         inputSchema={
             "type": "object",
             "properties": {
-                "app_slug": {"type": "string", "description": "Slug de l'application cible"},
+                "app_id": {"type": "integer", "description": "ID de l'application cible"},
                 "scope": {"type": "string", "description": "Scope du token (ex: register)"},
             },
-            "required": ["app_slug", "scope"],
+            "required": [],
         },
     ),
     Tool(
         name="hub_auth_list_bootstrap_tokens",
-        description="Liste les tokens bootstrap existants (admin requis, sans la valeur brute).",
+        description="Liste les tokens bootstrap existants (admin requis). [Fonctionnalite non disponible dans cette version du HUB]",
         inputSchema={
             "type": "object",
-            "properties": {},
+            "properties": {
+                "app_id": {"type": "integer", "description": "ID de l'application"},
+            },
             "required": [],
         },
     ),
@@ -458,7 +460,7 @@ TOOLS = [
     Tool(name="hub_discover_services", description="Decouvre les services partages via le Hub.", inputSchema={"type": "object", "properties": {}, "required": []}),
     Tool(name="hub_call_service", description="Appelle un endpoint d'un service decouvert.", inputSchema={"type": "object", "properties": {"service_slug": {"type": "string"}, "endpoint": {"type": "string"}, "method": {"type": "string", "default": "GET"}, "body": {"type": "object", "description": "Corps JSON pour POST/PATCH"}}, "required": ["service_slug", "endpoint"]}),
     # --- Admin ---
-    Tool(name="hub_admin_settings", description="Lit un parametre du HUB par sa cle (GET /api/settings/{key}, admin).", inputSchema={"type": "object", "properties": {"key": {"type": "string", "description": "Cle du parametre (ex: m2m_enforcement_mode)"}}, "required": ["key"]}),
+    Tool(name="hub_admin_settings", description="Lit un parametre du HUB par sa cle (GET /api/settings/{key}). Seule la cle 'account_requests_enabled' est publique ; les autres necessitent un token admin.", inputSchema={"type": "object", "properties": {"key": {"type": "string", "description": "Cle du parametre (ex: account_requests_enabled)"}}, "required": ["key"]}),
     Tool(name="hub_admin_ports_status", description="Statut du pool de ports (admin).", inputSchema={"type": "object", "properties": {}, "required": []}),
 ]
 
@@ -501,17 +503,17 @@ HANDLERS = {
     "hub_user_create": lambda args: hub_client.call_hub_endpoint("/api/users/", method="POST", json={k: v for k, v in args.items()}),
     "hub_user_update": lambda args: hub_client.call_hub_endpoint(f"/api/users/{args['user_id']}", method="PATCH", json={k: v for k, v in args.items() if k != "user_id"}),
     "hub_user_delete": lambda args: hub_client.call_hub_endpoint(f"/api/users/{args['user_id']}", method="DELETE"),
-    "hub_user_set_app_roles": lambda args: hub_client.call_hub_endpoint(f"/api/users/{args['user_id']}/apps", method="POST", json=args["app_roles"]),
-    "hub_user_bulk_create": lambda args: hub_client.call_hub_endpoint("/api/users/bulk/create", method="POST", json=args["users"]),
+    "hub_user_set_app_roles": lambda args: _handle_user_set_app_roles(args),
+    "hub_user_bulk_create": lambda args: hub_client.call_hub_endpoint("/api/users/bulk/create", method="POST", json={"users": args["users"]}),
     "hub_user_bulk_roles": lambda args: hub_client.call_hub_endpoint("/api/users/bulk/roles", method="POST", json=args["updates"]),
     # --- Auth & Tokens ---
     "hub_auth_login": lambda args: hub_client.call_hub_endpoint("/api/auth/token", method="POST", data={"grant_type": "password", "username": args["username"], "password": args["password"]}),
     "hub_auth_me": lambda args: hub_client.call_hub_endpoint("/api/auth/me", method="GET"),
     "hub_auth_get_m2m_token": lambda args: _handle_get_m2m_token(args),
     "hub_auth_get_jwks": lambda args: _handle_get_jwks(args),
-    "hub_auth_token_introspect": lambda args: hub_client.call_hub_endpoint("/api/auth/token/introspect", method="POST", json={"token": args["token"]}),
-    "hub_auth_create_bootstrap_token": lambda args: hub_client.call_hub_endpoint("/api/apps/bootstrap-tokens", method="POST", json={"app_slug": args["app_slug"], "scope": args["scope"]}),
-    "hub_auth_list_bootstrap_tokens": lambda args: hub_client.call_hub_endpoint("/api/apps/bootstrap-tokens", method="GET"),
+    "hub_auth_token_introspect": lambda args: hub_client.call_hub_endpoint("/api/auth/token/introspect", method="POST", data={"token": args["token"]}),
+    "hub_auth_create_bootstrap_token": lambda args: _handle_bootstrap_token_not_available(),
+    "hub_auth_list_bootstrap_tokens": lambda args: _handle_bootstrap_token_not_available(),
     # --- Backup & Restore ---
     "hub_backup_list": lambda args: hub_client.call_hub_endpoint(f"/api/apps/{args['app_slug']}/backup", method="GET"),
     "hub_backup_get_latest": lambda args: hub_client.call_hub_endpoint(f"/api/apps/{args['app_slug']}/backup/latest", method="GET"),
@@ -605,6 +607,40 @@ async def _handle_discover_services(args):
     for slug, svc in services.items():
         result[slug] = {"name": svc.name, "api_url": svc.api_url, "is_healthy": svc.is_healthy}
     return result
+
+
+async def _handle_user_set_app_roles(args):
+    """Convertit un dict {app_slug: role} en format API assignments [{app_id, role}]."""
+    app_roles = args.get("app_roles", {})
+    # Charger toutes les apps pour résoudre slug → id
+    try:
+        apps = await hub_client.call_hub_endpoint("/api/apps/", method="GET", params={"per_page": 100})
+    except Exception:
+        apps = []
+    slug_to_id = {a["slug"]: a["id"] for a in apps if "slug" in a}
+    assignments = []
+    for slug, role in app_roles.items():
+        app_id = slug_to_id.get(slug)
+        if app_id is None:
+            try:
+                app_id = int(slug)
+            except ValueError:
+                return {"error": f"Application '{slug}' introuvable"}
+        assignments.append({"app_id": app_id, "role": role})
+    if not assignments:
+        return {"error": "Aucune application valide dans app_roles"}
+    return await hub_client.call_hub_endpoint(
+        f"/api/users/{args['user_id']}/apps", method="POST",
+        json={"assignments": assignments}
+    )
+
+
+async def _handle_bootstrap_token_not_available():
+    """Les tokens bootstrap ne sont pas encore implémentés dans l'API HUB."""
+    return {
+        "error": "Les tokens bootstrap ne sont pas encore disponibles dans cette version du HUB. "
+                 "Utilisez l'enregistrement standard (hub_app_register) pour obtenir des credentials M2M."
+    }
 
 
 # ============================================================
