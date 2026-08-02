@@ -1,5 +1,19 @@
 # Changelog — hub-mcp
 
+## [0.4.0] — 2 août 2026
+
+### ⚡ Client standalone enrichi + désactivation bootstrap tokens
+
+- **`StandaloneHubClient`** enrichi avec les méthodes manquantes attendues par `tools.py` :
+  `discover_services`, `fetch_jwks`, `get_m2m_token`, `call_discovered_service`.
+  Les outils `hub_discover_services`, `hub_call_service`, `hub_auth_get_jwks` étaient
+  inopérants en mode standalone — ils fonctionnent désormais.
+- **`call_hub_endpoint`** accepte `params` (query string) et `data` (form-encoded body).
+- **Bootstrap tokens** : `hub_auth_create_bootstrap_token` et `hub_auth_list_bootstrap_tokens`
+  retournent une erreur explicite (fonctionnalité non disponible dans cette version du HUB).
+- **`hub_user_set_app_roles`** : résout les slugs d'app en IDs avant l'appel API.
+- **`hub_admin_settings`** : description clarifiée.
+
 ## [0.3.1] — 31 juillet 2026
 
 ### 📣 Pour les utilisateurs
