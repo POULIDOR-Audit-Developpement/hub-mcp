@@ -1,12 +1,36 @@
-# hub-mcp
+# hub-mcp — Serveur MCP du parc POULIDOR
 
-Serveur MCP (Model Context Protocol) exposant des outils au LLM opencode pour
-piloter le Hub et les applications du parc POULIDOR.
+![version](https://img.shields.io/badge/version-0.4.0-blue)
+
+Serveur MCP (Model Context Protocol) exposant **65 outils** au LLM opencode pour piloter
+le Hub et les applications du parc POULIDOR : gestion des apps, utilisateurs, backups,
+messagerie, audit, découverte de services M2M…
+
+**Stack :** Python ≥ 3.10 · SDK `mcp` (seule dépendance runtime) · transport stdio
+
+---
+
+## Ce que fait hub-mcp
+
+Le serveur permet à un agent IA (opencode) d'agir sur le parc comme le ferait un
+administrateur, avec l'authentification M2M de l'application hôte :
+
+| Catégorie | Nb | Exemples |
+|---|---|---|
+| Apps | 13 | lister/créer/approuver/supprimer, credentials, docker scan |
+| Auth | 7 | login, JWKS, token M2M, introspection, bootstrap tokens |
+| Utilisateurs | 8 | CRUD, création en masse, rôles par app |
+| Backups | 10 | lister/télécharger/restaurer, config, déclenchement |
+| Messages | 7 | envoi, boîte de réception, stats |
+| Audit | 8 | logs, sessions, erreurs, KPIs |
+| Docs / Changelog | 4 | lire la doc intégrée, diff de versions |
+| M2M / Découverte | 2 | `hub_discover_services`, `hub_call_service` |
+| Système | 6 | santé, config, heure, appel API brut (`hub_raw_call`) |
 
 ## Architecture
 
 Le serveur tourne en transport **stdio**, lancé par opencode via un processus
-local. Il délègue **100% des appels** à `backend.hub_client.hub_client`
+local. Il délègue **100 % des appels** à `backend.hub_client.hub_client`
 (singleton FastAPI de l'application hôte). Il a besoin de `backend/` dans le
 `sys.path` → conçu pour tourner depuis une app générée par
 `HUBapp_TEMPLATE_base`.
@@ -16,27 +40,32 @@ hub-mcp (stdio)
   └── hub_mcp/tools.py → backend.hub_client.call_hub_endpoint(...)
 ```
 
-## Installation
+## Place dans le parc
 
-```bash
-pip install -e .[test]
+```mermaid
+flowchart LR
+    AGENT["Agent IA<br/>(opencode)"] <-->|"MCP stdio"| MCP["hub-mcp<br/>65 outils"]
+    MCP -->|"hub_client<br/>(M2M)"| HUB["Hub (HUB_base)"]
+    MCP -.->|"synchronisé via<br/>make sync-hub-tooling"| TPL["HUBapp_TEMPLATE_base"]
 ```
 
-## Lancement
+- Installé par application (déclaré dans l'`opencode.json` de l'app), il pilote le Hub
+  avec l'identité M2M de l'app hôte — jamais avec des credentials en dur.
+- La source de vérité est ce dépôt ; une copie synchronisée vit dans le template
+  (`HUBapp_TEMPLATE_base/hub_mcp/`) via `make sync-hub-tooling` (vérification :
+  `make sync-hub-tooling-check`).
+
+## Démarrage
 
 ```bash
-python -m hub_mcp.server
+pip install -e .[test]        # installation (développement)
+python -m hub_mcp.server      # lancement (ou console script : hub-mcp)
+pytest                        # tests
 ```
 
-## Tests
+### Intégration dans une app
 
-```bash
-pytest
-```
-
-## Intégration dans une app
-
-L'opencode.json de l'app doit déclarer le serveur MCP :
+L'`opencode.json` de l'app doit déclarer le serveur MCP :
 
 ```json
 {
@@ -53,3 +82,14 @@ L'opencode.json de l'app doit déclarer le serveur MCP :
 La synchro `hub_mcp/*.py` → `HUBapp_TEMPLATE_base/hub_mcp/` est assurée par
 `make sync-hub-tooling` depuis le template. Vérifier avec
 `make sync-hub-tooling-check` (diff -r).
+
+## Pour aller plus loin
+
+- [HUBapp_TEMPLATE_base/docs/HUB_MCP.md](https://github.com/POULIDOR-Audit-Developpement/HUBapp_TEMPLATE_base/blob/main/docs/HUB_MCP.md) —
+  guide d'usage des outils côté agent
+- [`hub_mcp/tools.py`](hub_mcp/tools.py) — déclaration des 65 outils (source de vérité)
+- Releases : tags `v*` → wheel + sdist attachés à la GitHub Release
+
+---
+
+Projet interne — POULIDOR Audit & Développement.
