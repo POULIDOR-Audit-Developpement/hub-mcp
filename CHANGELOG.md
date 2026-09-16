@@ -1,5 +1,14 @@
 # Changelog — hub-mcp
 
+## [0.4.1] — 17 septembre 2026
+
+### ⚡ Documentation — README complété
+
+- **Enrichi** : canevas commun du parc (bannière + badge, place dans le parc avec
+  diagramme Mermaid), catalogue des **65 outils** groupés par catégorie (apps 13, auth 7,
+  users 8, backups 10, messages 7, audit 8, docs/changelog 4, M2M 2, système 6),
+  version bumped dans `pyproject.toml` (0.4.0 → 0.4.1).
+
 ## [0.4.0] — 2 août 2026
 
 ### ⚡ Client standalone enrichi + désactivation bootstrap tokens
