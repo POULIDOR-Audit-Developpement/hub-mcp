@@ -1,5 +1,16 @@
 # Changelog — hub-mcp
 
+## [0.4.2] — 20 septembre 2026
+
+### ⚡ Retrait des 2 outils bootstrap morts
+
+- **Supprimés** : `hub_auth_create_bootstrap_token` et `hub_auth_list_bootstrap_tokens` —
+  la fonctionnalité n'a jamais existé côté HUB (stubs d'erreur depuis la v0.4.0) ; vérifié :
+  aucun endpoint bootstrap dans `HUB_base/hub/app/routes/`.
+- **Nettoyage** : handler `_handle_bootstrap_token_not_available`, entrées du dict handlers,
+  test dédié (29 passed), README (catalogue 65 → **63 outils**, Auth 7 → 5).
+- L'enregistrement standard (`hub_app_register`) reste la voie d'obtention des credentials M2M.
+
 ## [0.4.1] — 17 septembre 2026
 
 ### ⚡ Documentation — README complété
