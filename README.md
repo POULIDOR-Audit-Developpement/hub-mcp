@@ -2,7 +2,7 @@
 
 ![version](https://img.shields.io/badge/version-0.4.0-blue)
 
-Serveur MCP (Model Context Protocol) exposant **65 outils** au LLM opencode pour piloter
+Serveur MCP (Model Context Protocol) exposant **63 outils** au LLM opencode pour piloter
 le Hub et les applications du parc POULIDOR : gestion des apps, utilisateurs, backups,
 messagerie, audit, découverte de services M2M…
 
@@ -18,7 +18,7 @@ administrateur, avec l'authentification M2M de l'application hôte :
 | Catégorie | Nb | Exemples |
 |---|---|---|
 | Apps | 13 | lister/créer/approuver/supprimer, credentials, docker scan |
-| Auth | 7 | login, JWKS, token M2M, introspection, bootstrap tokens |
+| Auth | 5 | login, JWKS, token M2M, introspection |
 | Utilisateurs | 8 | CRUD, création en masse, rôles par app |
 | Backups | 10 | lister/télécharger/restaurer, config, déclenchement |
 | Messages | 7 | envoi, boîte de réception, stats |
@@ -44,7 +44,7 @@ hub-mcp (stdio)
 
 ```mermaid
 flowchart LR
-    AGENT["Agent IA<br/>(opencode)"] <-->|"MCP stdio"| MCP["hub-mcp<br/>65 outils"]
+    AGENT["Agent IA<br/>(opencode)"] <-->|"MCP stdio"| MCP["hub-mcp<br/>63 outils"]
     MCP -->|"hub_client<br/>(M2M)"| HUB["Hub (HUB_base)"]
     MCP -.->|"synchronisé via<br/>make sync-hub-tooling"| TPL["HUBapp_TEMPLATE_base"]
 ```
@@ -87,7 +87,7 @@ La synchro `hub_mcp/*.py` → `HUBapp_TEMPLATE_base/hub_mcp/` est assurée par
 
 - [HUBapp_TEMPLATE_base/docs/HUB_MCP.md](https://github.com/POULIDOR-Audit-Developpement/HUBapp_TEMPLATE_base/blob/main/docs/HUB_MCP.md) —
   guide d'usage des outils côté agent
-- [`hub_mcp/tools.py`](hub_mcp/tools.py) — déclaration des 65 outils (source de vérité)
+- [`hub_mcp/tools.py`](hub_mcp/tools.py) — déclaration des 63 outils (source de vérité)
 - Releases : tags `v*` → wheel + sdist attachés à la GitHub Release
 
 ---

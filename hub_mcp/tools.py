@@ -400,29 +400,6 @@ TOOLS = [
             "required": ["token"],
         },
     ),
-    Tool(
-        name="hub_auth_create_bootstrap_token",
-        description="Cree un token bootstrap pour une application (admin requis). [Fonctionnalite non disponible dans cette version du HUB]",
-        inputSchema={
-            "type": "object",
-            "properties": {
-                "app_id": {"type": "integer", "description": "ID de l'application cible"},
-                "scope": {"type": "string", "description": "Scope du token (ex: register)"},
-            },
-            "required": [],
-        },
-    ),
-    Tool(
-        name="hub_auth_list_bootstrap_tokens",
-        description="Liste les tokens bootstrap existants (admin requis). [Fonctionnalite non disponible dans cette version du HUB]",
-        inputSchema={
-            "type": "object",
-            "properties": {
-                "app_id": {"type": "integer", "description": "ID de l'application"},
-            },
-            "required": [],
-        },
-    ),
     # --- Backup & Restore ---
     Tool(name="hub_backup_list", description="Liste les backups d'une application (SA ou admin).", inputSchema={"type": "object", "properties": {"app_slug": {"type": "string"}}, "required": ["app_slug"]}),
     Tool(name="hub_backup_get_latest", description="Dernier backup d'une application.", inputSchema={"type": "object", "properties": {"app_slug": {"type": "string"}}, "required": ["app_slug"]}),
@@ -512,8 +489,6 @@ HANDLERS = {
     "hub_auth_get_m2m_token": lambda args: _handle_get_m2m_token(args),
     "hub_auth_get_jwks": lambda args: _handle_get_jwks(args),
     "hub_auth_token_introspect": lambda args: hub_client.call_hub_endpoint("/api/auth/token/introspect", method="POST", data={"token": args["token"]}),
-    "hub_auth_create_bootstrap_token": lambda args: _handle_bootstrap_token_not_available(),
-    "hub_auth_list_bootstrap_tokens": lambda args: _handle_bootstrap_token_not_available(),
     # --- Backup & Restore ---
     "hub_backup_list": lambda args: hub_client.call_hub_endpoint(f"/api/apps/{args['app_slug']}/backup", method="GET"),
     "hub_backup_get_latest": lambda args: hub_client.call_hub_endpoint(f"/api/apps/{args['app_slug']}/backup/latest", method="GET"),
@@ -634,13 +609,6 @@ async def _handle_user_set_app_roles(args):
         json={"assignments": assignments}
     )
 
-
-async def _handle_bootstrap_token_not_available():
-    """Les tokens bootstrap ne sont pas encore implémentés dans l'API HUB."""
-    return {
-        "error": "Les tokens bootstrap ne sont pas encore disponibles dans cette version du HUB. "
-                 "Utilisez l'enregistrement standard (hub_app_register) pour obtenir des credentials M2M."
-    }
 
 
 # ============================================================

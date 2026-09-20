@@ -257,26 +257,6 @@ class TestMCPHubTools:
             )
             result = await server.request_handlers[CallToolRequest](req)
             mock_fetch.assert_called_once()
-
-    @pytest.mark.asyncio
-    async def test_hub_auth_create_bootstrap_token(self, server):
-        from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
-
-        req = CallToolRequest(
-            method="tools/call",
-            params=CallToolRequestParams(
-                name="hub_auth_create_bootstrap_token",
-                arguments={"app_id": 42, "scope": "register"}
-            ),
-        )
-        result = await server.request_handlers[CallToolRequest](req)
-        # result.root est un CallToolResult avec .content (liste de TextContent)
-        text = result.root.content[0].text
-        data = json.loads(text)
-        assert "error" in data
-        assert "bootstrap" in data["error"].lower()
-
     # --- Backup & Restore ---
 
     @pytest.mark.asyncio
