@@ -439,6 +439,8 @@ TOOLS = [
     # --- Admin ---
     Tool(name="hub_admin_settings", description="Lit un parametre du HUB par sa cle (GET /api/settings/{key}). Seule la cle 'account_requests_enabled' est publique ; les autres necessitent un token admin.", inputSchema={"type": "object", "properties": {"key": {"type": "string", "description": "Cle du parametre (ex: account_requests_enabled)"}}, "required": ["key"]}),
     Tool(name="hub_admin_ports_status", description="Statut du pool de ports (admin).", inputSchema={"type": "object", "properties": {}, "required": []}),
+    Tool(name="hub_atelier_list", description="Liste les ateliers actifs du parc (apps en atelier, admin).", inputSchema={"type": "object", "properties": {}, "required": []}),
+    Tool(name="hub_atelier_close_all", description="Ferme tous les ateliers actifs (compose down des projets -ws, admin).", inputSchema={"type": "object", "properties": {}, "required": []}),
 ]
 
 # ============================================================
@@ -528,6 +530,8 @@ HANDLERS = {
     # --- Admin ---
     "hub_admin_settings": lambda args: hub_client.call_hub_endpoint(f"/api/settings/{args['key']}", method="GET"),
     "hub_admin_ports_status": lambda args: hub_client.call_hub_endpoint("/api/apps/admin/ports/status", method="GET"),
+    "hub_atelier_list": lambda args: hub_client.call_hub_endpoint("/api/admin/atelier", method="GET"),
+    "hub_atelier_close_all": lambda args: hub_client.call_hub_endpoint("/api/admin/atelier/close-all", method="POST"),
 }
 
 

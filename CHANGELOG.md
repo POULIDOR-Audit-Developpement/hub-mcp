@@ -1,5 +1,17 @@
 # Changelog — hub-mcp
 
+## [0.15.0] — 27 octobre 2026
+
+### 🏭 Outils atelier (Workshop)
+
+- **Ajoutés** : `hub_atelier_list` (GET `/api/admin/atelier`) et `hub_atelier_close_all`
+  (POST `/api/admin/atelier/close-all`) — catalogue **63 → 65 outils**, section Admin.
+- **Passthrough pur** : les 2 handlers délèguent à `hub_client.call_hub_endpoint` sans
+  aucune déduction de shape ; les réponses du Hub (200/207 `{closed, failed[, rc, output]}`,
+  503 si service hôte down) sont retournées telles quelles.
+- **Consommateur** : agent exemple-app — `hub_atelier_close_all` y est classé `irreversible`
+  (confirmation humaine obligatoire côté app).
+
 ## [0.4.2] — 20 septembre 2026
 
 ### ⚡ Retrait des 2 outils bootstrap morts
