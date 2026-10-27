@@ -437,3 +437,48 @@ class TestMCPHubTools:
             )
             result = await server.request_handlers[CallToolRequest](req)
             mock_call.assert_called_once_with("/api/apps/myapp/backup/7/restore", method="POST")
+
+    # --- Atelier ---
+
+    @pytest.mark.asyncio
+    async def test_atelier_tools_listed(self, server):
+        """Les 2 tools atelier sont exposes avec un inputSchema vide."""
+        from hub_mcp.tools import register_all_tools
+        register_all_tools(server)
+        result = await server.request_handlers[ListToolsRequest](None)
+        tools = {t.name: t for t in result.root.tools}
+        empty_schema = {"type": "object", "properties": {}, "required": []}
+        assert "hub_atelier_list" in tools
+        assert "hub_atelier_close_all" in tools
+        assert tools["hub_atelier_list"].inputSchema == empty_schema
+        assert tools["hub_atelier_close_all"].inputSchema == empty_schema
+
+    @pytest.mark.asyncio
+    async def test_atelier_list_calls_get(self, server):
+        """hub_atelier_list -> GET /api/admin/atelier, payload passthrough."""
+        from hub_mcp.tools import register_all_tools
+        register_all_tools(server)
+        with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
+            mock_call.return_value = {"ateliers": [{"project": "exemple-app-ws", "branch": "feat/x"}]}
+            req = CallToolRequest(
+                method="tools/call",
+                params=CallToolRequestParams(name="hub_atelier_list", arguments={}),
+            )
+            result = await server.request_handlers[CallToolRequest](req)
+            mock_call.assert_called_once_with("/api/admin/atelier", method="GET")
+            assert "exemple-app-ws" in result.root.content[0].text
+
+    @pytest.mark.asyncio
+    async def test_atelier_close_calls_post(self, server):
+        """hub_atelier_close_all -> POST /api/admin/atelier/close-all, payload passthrough (echec partiel 207 inclus)."""
+        from hub_mcp.tools import register_all_tools
+        register_all_tools(server)
+        with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
+            mock_call.return_value = {"closed": ["a-ws"], "failed": [{"project": "b-ws", "rc": 1}], "rc": 1, "output": "down b-ws KO"}
+            req = CallToolRequest(
+                method="tools/call",
+                params=CallToolRequestParams(name="hub_atelier_close_all", arguments={}),
+            )
+            result = await server.request_handlers[CallToolRequest](req)
+            mock_call.assert_called_once_with("/api/admin/atelier/close-all", method="POST")
+            assert "b-ws" in result.root.content[0].text
