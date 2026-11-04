@@ -2,6 +2,7 @@
 Registre des tools MCP exposes par le serveur Hub Tools.
 Chaque tool utilise hub_client.call_hub_endpoint() pour communiquer avec le HUB.
 """
+import asyncio
 import json
 import sys
 import os
@@ -10,6 +11,132 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
 from mcp.types import Tool, TextContent
+
+
+# ============================================================
+# PROFILS D'OUTILS (everyday / support / full)
+# Spec: docs/superpowers/specs/2026-11-04-mcp-profils-design.md §3 (fait foi)
+# ============================================================
+
+DEFAULT_PROFILE = "everyday"
+VALID_PROFILES = ("everyday", "support", "full")
+
+# everyday : observer & communiquer (etat, messages, docs, M2M)
+PROFILE_EVERYDAY_IDS = frozenset({
+    "hub_health",
+    "hub_system_time",
+    "hub_config",
+    "hub_app_list",
+    "hub_app_get",
+    "hub_user_list",
+    "hub_user_get",
+    "hub_auth_me",
+    "hub_message_list",
+    "hub_message_my_list",
+    "hub_message_my_unread_count",
+    "hub_message_read",
+    "hub_message_send",
+    "hub_message_stats",
+    "hub_discover_services",
+    "hub_call_service",
+    "hub_docs_get",
+    "hub_docs_sections",
+    "hub_changelog_get",
+    "hub_changelog_diff",
+    "hub_parc_state",
+})
+
+# support : everyday + diagnostiquer & reparer (audit, backups, registration, atelier, debug auth)
+PROFILE_SUPPORT_EXTRA_IDS = frozenset({
+    "hub_admin_ports_status",
+    "hub_app_approve",
+    "hub_app_docker_scan",
+    "hub_app_register",
+    "hub_app_toggle_active",
+    "hub_atelier_list",
+    "hub_atelier_close_all",
+    "hub_audit_error_detail",
+    "hub_audit_errors",
+    "hub_audit_errors_acknowledge",
+    "hub_audit_errors_stats",
+    "hub_audit_logs",
+    "hub_audit_sessions",
+    "hub_audit_sessions_history",
+    "hub_audit_stats",
+    "hub_auth_get_jwks",
+    "hub_auth_token_introspect",
+    "hub_backup_config_get",
+    "hub_backup_config_update",
+    "hub_backup_download",
+    "hub_backup_get_latest",
+    "hub_backup_list",
+    "hub_backup_orphans_list",
+    "hub_backup_restore",
+    "hub_backup_stats",
+    "hub_backup_trigger",
+    "hub_message_m2m_send",
+    "hub_raw_call",
+})
+
+
+def resolve_profile(argv=None, environ=None):
+    """Resout le profil MCP : --profile (argv) > HUB_MCP_PROFILE (env) > defaut.
+
+    Leve ValueError (avec la liste des profils valides) si --profile n'a pas
+    de valeur ou si le profil est inconnu.
+    """
+    argv = sys.argv[1:] if argv is None else list(argv)
+    environ = os.environ if environ is None else environ
+    profile = DEFAULT_PROFILE
+    profile_arg_index = None
+    for idx, arg in enumerate(argv):
+        if arg == "--profile":
+            profile_arg_index = idx
+            break
+        if arg.startswith("--profile="):
+            value = arg.split("=", 1)[1]
+            if not value:
+                raise ValueError(
+                    "--profile requiert une valeur. Profils valides: %s" % ", ".join(VALID_PROFILES)
+                )
+            profile = value
+            break
+    if profile_arg_index is not None:
+        if profile_arg_index + 1 >= len(argv) or not argv[profile_arg_index + 1]:
+            raise ValueError(
+                "--profile requiert une valeur. Profils valides: %s" % ", ".join(VALID_PROFILES)
+            )
+        profile = argv[profile_arg_index + 1]
+    elif profile == DEFAULT_PROFILE:
+        env_val = environ.get("HUB_MCP_PROFILE", "")
+        if env_val:
+            profile = env_val
+    if profile not in VALID_PROFILES:
+        raise ValueError(
+            "Profil MCP inconnu: %r. Profils valides: %s" % (profile, ", ".join(VALID_PROFILES))
+        )
+    return profile
+
+
+def filter_tools_by_profile(tools, handlers, profile):
+    """Filtre (tools, handlers) selon le profil. 'full' = tout, sans copie.
+
+    Filtrage en miroir strict : un tool absent de la liste implique son
+    handler absent du dispatch (et reciproquement).
+    """
+    if profile == "full":
+        return tools, handlers
+    if profile == "everyday":
+        allowed = set(PROFILE_EVERYDAY_IDS)
+    elif profile == "support":
+        allowed = set(PROFILE_EVERYDAY_IDS) | set(PROFILE_SUPPORT_EXTRA_IDS)
+    else:
+        raise ValueError(
+            "Profil MCP inconnu: %r. Profils valides: %s" % (profile, ", ".join(VALID_PROFILES))
+        )
+    filtered_tools = [t for t in tools if t.name in allowed]
+    filtered_handlers = {name: h for name, h in handlers.items() if name in allowed}
+    return filtered_tools, filtered_handlers
 
 
 class _LazyHubClient:
@@ -69,6 +196,15 @@ hub_client = _LazyHubClient()
 
 TOOLS = [
     # --- Health ---
+    Tool(
+        name="hub_parc_state",
+        description="Etat compact du parc en un appel : sante/version Hub, apps (slug, port, sante, shared), nb users, messages non lus, services partages.",
+        inputSchema={
+            "type": "object",
+            "properties": {},
+            "required": [],
+        },
+    ),
     Tool(
         name="hub_health",
         description="Verifie l'etat de sante du HUB (health check).",
@@ -443,11 +579,80 @@ TOOLS = [
     Tool(name="hub_atelier_close_all", description="Ferme tous les ateliers actifs (compose down des projets -ws, admin).", inputSchema={"type": "object", "properties": {}, "required": []}),
 ]
 
+async def _handle_parc_state(args):
+    """Etat compact du parc : agrege les endpoints Hub existants en 1 appel.
+
+    Degradation gracieuse : un endpoint en echec produit des champs null,
+    jamais d'echec global (spec §4).
+    """
+
+    async def safe(coro):
+        try:
+            return await coro
+        except Exception:
+            return None
+
+    health, sys_time, apps, users, unread = await asyncio.gather(
+        safe(hub_client.call_hub_endpoint("/api/health", method="GET")),
+        safe(hub_client.call_hub_endpoint("/api/system/time", method="GET")),
+        safe(hub_client.call_hub_endpoint("/api/apps/", method="GET", params={})),
+        safe(hub_client.call_hub_endpoint("/api/users/", method="GET", params={})),
+        safe(hub_client.call_hub_endpoint("/api/messages/me/unread-count", method="GET")),
+    )
+
+    apps_payload = None
+    if isinstance(apps, list):
+        apps_payload = apps
+    elif isinstance(apps, dict) and isinstance(apps.get("apps"), list):
+        apps_payload = apps["apps"]
+
+    app_entries = None
+    shared_services = None
+    if apps_payload is not None:
+        app_entries = []
+        shared_services = []
+        for app in apps_payload:
+            if not isinstance(app, dict):
+                continue
+            entry = {
+                "slug": app.get("slug"),
+                "name": app.get("name"),
+                # AppResponse n'expose plus port/health (retires du catalogue) :
+                # null documente en v1 (spec §4) ; /api/apps/status (admin-only) en option future.
+                "port": app.get("port"),
+                "healthy": app.get("is_healthy"),
+                "is_shared": app.get("is_shared_service"),
+            }
+            app_entries.append(entry)
+            if entry["is_shared"]:
+                shared_services.append(entry["slug"])
+
+    users_payload = None
+    if isinstance(users, list):
+        users_payload = users
+    elif isinstance(users, dict) and isinstance(users.get("users"), list):
+        users_payload = users["users"]
+
+    return {
+        "hub": {
+            "health": health.get("status") if isinstance(health, dict) else None,
+            "version": health.get("version") if isinstance(health, dict) else None,
+            # Format reel: {"utc_now": ..., "epoch_ms": ...} ; "utc" garde en fallback.
+            "time": (sys_time.get("utc_now") or sys_time.get("utc")) if isinstance(sys_time, dict) else None,
+        },
+        "apps": app_entries,
+        "users_count": len(users_payload) if isinstance(users_payload, list) else None,
+        "unread_messages": unread.get("count") if isinstance(unread, dict) else None,
+        "shared_services": shared_services,
+    }
+
+
 # ============================================================
 # HANDLER DISPATCH
 # ============================================================
 
 HANDLERS = {
+    "hub_parc_state": lambda args: _handle_parc_state(args),
     "hub_health": lambda args: hub_client.call_hub_endpoint("/api/health", method="GET"),
     "hub_config": lambda args: hub_client.call_hub_endpoint("/api/config/hub-host", method="GET"),
     "hub_system_time": lambda args: hub_client.call_hub_endpoint("/api/system/time", method="GET"),
@@ -619,16 +824,18 @@ async def _handle_user_set_app_roles(args):
 # REGISTRATION
 # ============================================================
 
-def register_all_tools(server):
-    """Enregistre tous les tools et leurs handlers sur le serveur MCP."""
+def register_all_tools(server, profile=DEFAULT_PROFILE):
+    """Enregistre les tools du profil et leurs handlers sur le serveur MCP."""
+
+    tools, handlers = filter_tools_by_profile(TOOLS, HANDLERS, profile)
 
     @server.list_tools()
     async def list_tools() -> list[Tool]:
-        return TOOLS
+        return tools
 
     @server.call_tool()
     async def call_tool(name: str, arguments: dict) -> list[TextContent]:
-        handler = HANDLERS.get(name)
+        handler = handlers.get(name)
         if handler is None:
             return [TextContent(type="text", text=f"Tool inconnu: {name}")]
 
