@@ -1,5 +1,13 @@
 # Changelog — hub-mcp
 
+## [0.16.1] — 4 novembre 2026
+
+### ⚡ Licence open source AGPLv3 + en-têtes SPDX
+
+- Ajout de `LICENSE` (**GNU AGPLv3**) — le dépôt n'avait aucune licence
+- En-têtes SPDX (`AGPL-3.0-or-later` + copyright POULIDOR Audit & Développement) sur les 7 fichiers sources du serveur MCP
+- `.gitignore` : exclusion `.worktrees/` (worktrees d'agents, convention parc)
+
 ## [0.16.0] — 4 novembre 2026
 
 ### ⚡ Profils d'exposition MCP + hub_parc_state
