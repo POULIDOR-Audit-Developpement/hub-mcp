@@ -1,5 +1,18 @@
 # Changelog — hub-mcp
 
+## [0.16.2] - 4 novembre 2026
+
+### ⚡ Scrub open source + community files
+
+| Élément | Détail |
+|---------|--------|
+| **standalone_client.py / tests** | IP privée → RFC 5737 (192.0.2.10) ; fixture `exemple-app` → `app-exemple` |
+| **README** | compteur d'outils corrigé et sourcé (66 outils — AST `hub_mcp/tools.py`, tableau par catégorie réconcilié) ; footer « Projet interne » retiré |
+| **Community files** | `SECURITY.md` + `CONTRIBUTING.md` ajoutés |
+| **Tests** | 54 passed |
+
+> Note : les mentions « 63 »/« 65 » dans les entrées historiques ci-dessous reflètent les catalogues des versions d'époque.
+
 ## [0.16.1] — 4 novembre 2026
 
 ### ⚡ Licence open source AGPLv3 + en-têtes SPDX
