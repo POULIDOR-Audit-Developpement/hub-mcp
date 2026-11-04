@@ -126,7 +126,7 @@ class TestParcState:
             if path == "/api/apps/":
                 # LISTE NUE (routes/apps.py) — sans port ni is_healthy (retirés de AppResponse)
                 return [
-                    {"slug": "exemple-app", "name": "exemple-app-2", "is_shared_service": False},
+                    {"slug": "app-exemple", "name": "APP_EXEMPLE", "is_shared_service": False},
                     {"slug": "exemple-app", "name": "exemple-app-16", "is_shared_service": True},
                 ]
             if path == "/api/users/":
@@ -139,7 +139,7 @@ class TestParcState:
             result = await m._handle_parc_state({})
 
         assert result["hub"] == {"health": "healthy", "version": "2.3.1", "time": "2026-11-04T10:00:00Z"}
-        assert result["apps"][0] == {"slug": "exemple-app", "name": "exemple-app-2", "port": None, "healthy": None, "is_shared": False}
+        assert result["apps"][0] == {"slug": "app-exemple", "name": "APP_EXEMPLE", "port": None, "healthy": None, "is_shared": False}
         assert result["apps"][1]["is_shared"] is True
         assert result["users_count"] == 2
         assert result["unread_messages"] == 3
@@ -155,7 +155,7 @@ class TestParcState:
             if path == "/api/health":
                 return {"status": "healthy", "version": "2.3.1"}
             if path == "/api/apps/":
-                return [{"slug": "exemple-app", "name": "exemple-app-2", "is_shared_service": False}]
+                return [{"slug": "app-exemple", "name": "APP_EXEMPLE", "is_shared_service": False}]
             if path == "/api/system/time":
                 return {"utc_now": "2026-11-04T10:00:00Z", "epoch_ms": 1798000000000}
             if path == "/api/messages/me/unread-count":
@@ -167,7 +167,7 @@ class TestParcState:
 
         assert result["users_count"] is None
         assert result["hub"]["health"] == "healthy"
-        assert result["apps"][0]["slug"] == "exemple-app"
+        assert result["apps"][0]["slug"] == "app-exemple"
         assert result["unread_messages"] == 0
 
     @pytest.mark.asyncio
