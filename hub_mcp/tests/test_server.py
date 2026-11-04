@@ -26,7 +26,7 @@ class TestMCPHubTools:
     async def test_list_tools_returns_tools(self, server):
         """Le handler list_tools doit retourner une liste non vide."""
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         result = await server.request_handlers[ListToolsRequest](None)
         tools = result.root.tools
         assert len(tools) > 0
@@ -38,7 +38,7 @@ class TestMCPHubTools:
     async def test_call_tool_health(self, server):
         """Le tool hub_health doit appeler l'API health du Hub."""
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"status": "ok"}
@@ -54,7 +54,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_health(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"status": "ok", "version": "2.2.0"}
@@ -69,7 +69,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_config(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"host": "192.0.2.10", "configured": True}
@@ -84,7 +84,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_system_time(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"utc": "2025-01-01T00:00:00Z"}
@@ -98,7 +98,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_app_list(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"apps": [{"slug": "test-app", "name": "Test"}]}
@@ -113,7 +113,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_app_get(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"slug": "myapp", "name": "My App"}
@@ -128,7 +128,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_app_register(self, server):
         from hub_mcp.tools import register_all_tools, hub_client
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch.object(hub_client, "register", new_callable=AsyncMock) as mock_reg:
             mock_reg.return_value = True
@@ -143,7 +143,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_app_get_credentials(self, server):
         from hub_mcp.tools import register_all_tools, hub_client
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         from unittest.mock import MagicMock
         creds = MagicMock()
@@ -164,7 +164,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_app_docker_scan(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"containers": []}
@@ -178,7 +178,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_user_list(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"users": [{"username": "admin"}]}
@@ -193,7 +193,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_user_create(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"id": 1, "username": "newuser"}
@@ -213,7 +213,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_user_delete(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"deleted": True}
@@ -227,7 +227,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_auth_login(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"access_token": "jwt..."}
@@ -247,7 +247,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_auth_get_jwks(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.fetch_jwks", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = {"keys": [{"kty": "RSA"}]}
@@ -262,7 +262,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_backup_list(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"backups": [{"id": 1, "created_at": "2025-01-01"}]}
@@ -276,7 +276,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_backup_stats(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"total_backups": 42, "total_size_bytes": 1000}
@@ -290,7 +290,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_message_send(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"sent": True}
             req = CallToolRequest(
@@ -303,7 +303,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_audit_logs(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"logs": []}
             req = CallToolRequest(
@@ -316,7 +316,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_docs_get(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"content": "## Section 1"}
             req = CallToolRequest(
@@ -329,7 +329,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_discover_services(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.discover_services", new_callable=AsyncMock) as mock_disc:
             from unittest.mock import MagicMock
             mock_svc = MagicMock()
@@ -348,7 +348,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_admin_settings(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"key": "site_name", "value": "HUB"}
             req = CallToolRequest(
@@ -361,7 +361,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_admin_ports_status(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"allocations": []}
             req = CallToolRequest(
@@ -374,7 +374,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_backup_trigger(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"status": "triggered"}
             req = CallToolRequest(
@@ -387,7 +387,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_raw_call(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"ok": True}
             req = CallToolRequest(
@@ -402,7 +402,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_app_delete(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"ok": True}
             req = CallToolRequest(
@@ -415,7 +415,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_user_delete_destructive(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"ok": True}
             req = CallToolRequest(
@@ -428,7 +428,7 @@ class TestMCPHubTools:
     @pytest.mark.asyncio
     async def test_hub_backup_restore(self, server):
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"ok": True}
             req = CallToolRequest(
@@ -444,7 +444,7 @@ class TestMCPHubTools:
     async def test_atelier_tools_listed(self, server):
         """Les 2 tools atelier sont exposes avec un inputSchema vide."""
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         result = await server.request_handlers[ListToolsRequest](None)
         tools = {t.name: t for t in result.root.tools}
         empty_schema = {"type": "object", "properties": {}, "required": []}
@@ -457,7 +457,7 @@ class TestMCPHubTools:
     async def test_atelier_list_calls_get(self, server):
         """hub_atelier_list -> GET /api/admin/atelier, payload passthrough."""
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"ateliers": [{"project": "exemple-app-ws", "branch": "feat/x"}]}
             req = CallToolRequest(
@@ -472,7 +472,7 @@ class TestMCPHubTools:
     async def test_atelier_close_calls_post(self, server):
         """hub_atelier_close_all -> POST /api/admin/atelier/close-all, payload passthrough (echec partiel 207 inclus)."""
         from hub_mcp.tools import register_all_tools
-        register_all_tools(server)
+        register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
             mock_call.return_value = {"closed": ["a-ws"], "failed": [{"project": "b-ws", "rc": 1}], "rc": 1, "output": "down b-ws KO"}
             req = CallToolRequest(
