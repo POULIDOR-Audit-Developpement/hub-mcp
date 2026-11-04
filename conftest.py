@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 POULIDOR Audit & Développement (Valérian Poulidor)
+
 """Fixtures partagees du paquet hub-mcp.
 
 Le paquet `hub_mcp` resout `backend.hub_client` de facon paresseuse (il est

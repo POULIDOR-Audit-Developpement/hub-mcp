@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 POULIDOR Audit & Développement (Valérian Poulidor)
+
 """Tests des profils MCP (everyday/support/full) et de hub_parc_state.
 
 Contenus des profils = spec docs/superpowers/specs/2026-11-04-mcp-profils-design.md §3 (fait foi).
