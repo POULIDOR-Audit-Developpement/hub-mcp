@@ -1,5 +1,23 @@
 # Changelog — hub-mcp
 
+## [0.16.0] — 4 novembre 2026
+
+### ⚡ Profils d'exposition MCP + hub_parc_state
+
+- **Ajouté** : profils d'outils `everyday` (21 outils, **nouveau défaut**), `support` (49),
+  `full` (66) — résolution `--profile` (argv) > `HUB_MCP_PROFILE` (env) > défaut ;
+  forme `--profile=valeur` supportée ; profil inconnu → message clair + exit 2.
+- **Ajouté** : outil `hub_parc_state` (everyday) — état compact du parc en 1 appel
+  (santé/version Hub, apps, users, messages non lus, services partagés) ; dégradation
+  gracieuse (champ null si endpoint en échec ou forme inattendue, jamais `[]` trompeur) ;
+  parseur aligné sur les formats réels du Hub (listes nues `/api/apps/` et `/api/users/`,
+  `utc_now`).
+- **Changement** : filtrage en miroir strict liste `TOOLS` / dict `HANDLERS` — un outil non
+  exposé n'est plus appelable. **Breaking assumé** : le défaut passe de `full` à `everyday`
+  (bascule à chaud via `opencode.json`, sans restart).
+- **Tests** : 54 — résolution, filtrage miroir, égalité exacte par profil, agrégation,
+  formats réels. Portage 1:1 dans exemple-app (artefact `make sync-hub-tooling`).
+
 ## [0.15.0] — 27 octobre 2026
 
 ### 🏭 Outils atelier (Workshop)
