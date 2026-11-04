@@ -88,14 +88,26 @@ def resolve_profile(argv=None, environ=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     environ = os.environ if environ is None else environ
     profile = DEFAULT_PROFILE
-    if "--profile" in argv:
-        idx = argv.index("--profile")
-        if idx + 1 >= len(argv) or not argv[idx + 1]:
+    profile_arg_index = None
+    for idx, arg in enumerate(argv):
+        if arg == "--profile":
+            profile_arg_index = idx
+            break
+        if arg.startswith("--profile="):
+            value = arg.split("=", 1)[1]
+            if not value:
+                raise ValueError(
+                    "--profile requiert une valeur. Profils valides: %s" % ", ".join(VALID_PROFILES)
+                )
+            profile = value
+            break
+    if profile_arg_index is not None:
+        if profile_arg_index + 1 >= len(argv) or not argv[profile_arg_index + 1]:
             raise ValueError(
                 "--profile requiert une valeur. Profils valides: %s" % ", ".join(VALID_PROFILES)
             )
-        profile = argv[idx + 1]
-    else:
+        profile = argv[profile_arg_index + 1]
+    elif profile == DEFAULT_PROFILE:
         env_val = environ.get("HUB_MCP_PROFILE", "")
         if env_val:
             profile = env_val
@@ -588,29 +600,45 @@ async def _handle_parc_state(args):
         safe(hub_client.call_hub_endpoint("/api/messages/me/unread-count", method="GET")),
     )
 
-    apps_payload = apps.get("apps", []) if isinstance(apps, dict) else []
-    app_entries = []
-    shared_services = []
-    for app in apps_payload:
-        if not isinstance(app, dict):
-            continue
-        app_entries.append({
-            "slug": app.get("slug"),
-            "name": app.get("name"),
-            "port": app.get("port"),
-            "healthy": app.get("is_healthy"),
-            "is_shared": app.get("is_shared_service"),
-        })
-        if app.get("is_shared_service"):
-            shared_services.append(app.get("slug"))
+    apps_payload = None
+    if isinstance(apps, list):
+        apps_payload = apps
+    elif isinstance(apps, dict) and isinstance(apps.get("apps"), list):
+        apps_payload = apps["apps"]
 
-    users_payload = users.get("users") if isinstance(users, dict) else None
+    app_entries = None
+    shared_services = None
+    if apps_payload is not None:
+        app_entries = []
+        shared_services = []
+        for app in apps_payload:
+            if not isinstance(app, dict):
+                continue
+            entry = {
+                "slug": app.get("slug"),
+                "name": app.get("name"),
+                # AppResponse n'expose plus port/health (retires du catalogue) :
+                # null documente en v1 (spec §4) ; /api/apps/status (admin-only) en option future.
+                "port": app.get("port"),
+                "healthy": app.get("is_healthy"),
+                "is_shared": app.get("is_shared_service"),
+            }
+            app_entries.append(entry)
+            if entry["is_shared"]:
+                shared_services.append(entry["slug"])
+
+    users_payload = None
+    if isinstance(users, list):
+        users_payload = users
+    elif isinstance(users, dict) and isinstance(users.get("users"), list):
+        users_payload = users["users"]
 
     return {
         "hub": {
             "health": health.get("status") if isinstance(health, dict) else None,
             "version": health.get("version") if isinstance(health, dict) else None,
-            "time": sys_time.get("utc") if isinstance(sys_time, dict) else None,
+            # Format reel: {"utc_now": ..., "epoch_ms": ...} ; "utc" garde en fallback.
+            "time": (sys_time.get("utc_now") or sys_time.get("utc")) if isinstance(sys_time, dict) else None,
         },
         "apps": app_entries,
         "users_count": len(users_payload) if isinstance(users_payload, list) else None,

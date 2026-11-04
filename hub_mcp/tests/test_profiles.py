@@ -56,6 +56,13 @@ class TestResolveProfile:
         with pytest.raises(ValueError):
             resolve_profile(argv=["--profile"], environ={})
 
+    def test_resolve_profile_equals_form(self):
+        assert resolve_profile(argv=["--profile=support"], environ={}) == "support"
+
+    def test_resolve_profile_equals_empty_raises(self):
+        with pytest.raises(ValueError):
+            resolve_profile(argv=["--profile="], environ={})
+
 
 class TestFilterTools:
     def test_filter_full_is_identity(self):
@@ -104,21 +111,23 @@ class TestProfileIdsAgainstRealRegistry:
 
 class TestParcState:
     @pytest.mark.asyncio
-    async def test_parc_state_aggregates(self):
+    async def test_parc_state_aggregates_real_formats(self):
+        """Formats de réponse RÉELS du Hub (listes nues, utc_now) — review C1."""
         from hub_mcp import tools as m
 
         async def fake_call(path, method="GET", **kwargs):
             if path == "/api/health":
-                return {"status": "ok", "version": "2.3.1"}
+                return {"status": "healthy", "version": "2.3.1"}
             if path == "/api/system/time":
-                return {"utc": "2026-11-04T10:00:00Z"}
+                return {"utc_now": "2026-11-04T10:00:00Z", "epoch_ms": 1798000000000}
             if path == "/api/apps/":
-                return {"apps": [
-                    {"slug": "exemple-app", "name": "exemple-app-2", "port": 8046, "is_healthy": True, "is_shared_service": False},
-                    {"slug": "exemple-app", "name": "exemple-app-16", "port": 8052, "is_healthy": False, "is_shared_service": True},
-                ]}
+                # LISTE NUE (routes/apps.py) — sans port ni is_healthy (retirés de AppResponse)
+                return [
+                    {"slug": "exemple-app", "name": "exemple-app-2", "is_shared_service": False},
+                    {"slug": "exemple-app", "name": "exemple-app-16", "is_shared_service": True},
+                ]
             if path == "/api/users/":
-                return {"users": [{"username": "a"}, {"username": "b"}]}
+                return [{"username": "a"}, {"username": "b"}]
             if path == "/api/messages/me/unread-count":
                 return {"count": 3}
             raise AssertionError(f"endpoint inattendu: {path}")
@@ -126,9 +135,8 @@ class TestParcState:
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", side_effect=fake_call):
             result = await m._handle_parc_state({})
 
-        assert result["hub"] == {"health": "ok", "version": "2.3.1", "time": "2026-11-04T10:00:00Z"}
-        assert result["apps"][0] == {"slug": "exemple-app", "name": "exemple-app-2", "port": 8046, "healthy": True, "is_shared": False}
-        assert result["apps"][1]["healthy"] is False
+        assert result["hub"] == {"health": "healthy", "version": "2.3.1", "time": "2026-11-04T10:00:00Z"}
+        assert result["apps"][0] == {"slug": "exemple-app", "name": "exemple-app-2", "port": None, "healthy": None, "is_shared": False}
         assert result["apps"][1]["is_shared"] is True
         assert result["users_count"] == 2
         assert result["unread_messages"] == 3
@@ -142,11 +150,11 @@ class TestParcState:
             if path == "/api/users/":
                 raise RuntimeError("hub down")
             if path == "/api/health":
-                return {"status": "ok", "version": "2.3.1"}
+                return {"status": "healthy", "version": "2.3.1"}
             if path == "/api/apps/":
-                return {"apps": []}
+                return [{"slug": "exemple-app", "name": "exemple-app-2", "is_shared_service": False}]
             if path == "/api/system/time":
-                return {"utc": "2026-11-04T10:00:00Z"}
+                return {"utc_now": "2026-11-04T10:00:00Z", "epoch_ms": 1798000000000}
             if path == "/api/messages/me/unread-count":
                 return {"count": 0}
             raise AssertionError(path)
@@ -155,30 +163,36 @@ class TestParcState:
             result = await m._handle_parc_state({})
 
         assert result["users_count"] is None
-        assert result["hub"]["health"] == "ok"
-        assert result["apps"] == []
+        assert result["hub"]["health"] == "healthy"
+        assert result["apps"][0]["slug"] == "exemple-app"
         assert result["unread_messages"] == 0
 
     @pytest.mark.asyncio
-    async def test_parc_state_missing_fields_give_null(self):
+    async def test_parc_state_unexpected_shapes_give_null(self):
+        """Succès HTTP 200 avec forme inattendue -> null (« inconnu »), jamais [] (« vide ») — review I1."""
         from hub_mcp import tools as m
 
         async def fake_call(path, method="GET", **kwargs):
             if path == "/api/apps/":
-                return {"apps": [{"slug": "x"}]}
-            if path in ("/api/health", "/api/system/time", "/api/users/", "/api/messages/me/unread-count"):
+                return {"unexpected": True}
+            if path == "/api/users/":
+                return {"foo": 1}
+            if path == "/api/system/time":
                 return {}
+            if path == "/api/health":
+                return {"status": "healthy", "version": "2.3.1"}
+            if path == "/api/messages/me/unread-count":
+                return {"count": 1}
             raise AssertionError(path)
 
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", side_effect=fake_call):
             result = await m._handle_parc_state({})
 
-        assert result["apps"][0]["port"] is None
-        assert result["apps"][0]["healthy"] is None
-        assert result["apps"][0]["is_shared"] is None
-        assert result["hub"]["version"] is None
-        assert result["unread_messages"] is None
+        assert result["apps"] is None
+        assert result["shared_services"] is None
         assert result["users_count"] is None
+        assert result["hub"]["time"] is None
+        assert result["hub"]["health"] == "healthy"
 
 
 class TestRegisterWithProfile:
