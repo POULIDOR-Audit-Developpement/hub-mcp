@@ -462,14 +462,14 @@ class TestMCPHubTools:
         from hub_mcp.tools import register_all_tools
         register_all_tools(server, profile="full")
         with patch("hub_mcp.tools.hub_client.call_hub_endpoint", new_callable=AsyncMock) as mock_call:
-            mock_call.return_value = {"ateliers": [{"project": "exemple-app-ws", "branch": "feat/x"}]}
+            mock_call.return_value = {"ateliers": [{"project": "exemple-outil-ws", "branch": "feat/x"}]}
             req = CallToolRequest(
                 method="tools/call",
                 params=CallToolRequestParams(name="hub_atelier_list", arguments={}),
             )
             result = await server.request_handlers[CallToolRequest](req)
             mock_call.assert_called_once_with("/api/admin/atelier", method="GET")
-            assert "exemple-app-ws" in result.root.content[0].text
+            assert "exemple-outil-ws" in result.root.content[0].text
 
     @pytest.mark.asyncio
     async def test_atelier_close_calls_post(self, server):

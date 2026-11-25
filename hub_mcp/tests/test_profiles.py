@@ -127,7 +127,7 @@ class TestParcState:
                 # LISTE NUE (routes/apps.py) — sans port ni is_healthy (retirés de AppResponse)
                 return [
                     {"slug": "app-exemple", "name": "APP_EXEMPLE", "is_shared_service": False},
-                    {"slug": "exemple-app", "name": "exemple-app-16", "is_shared_service": True},
+                    {"slug": "exemple-service", "name": "EXEMPLE_SERVICE", "is_shared_service": True},
                 ]
             if path == "/api/users/":
                 return [{"username": "a"}, {"username": "b"}]
@@ -143,7 +143,7 @@ class TestParcState:
         assert result["apps"][1]["is_shared"] is True
         assert result["users_count"] == 2
         assert result["unread_messages"] == 3
-        assert result["shared_services"] == ["exemple-app"]
+        assert result["shared_services"] == ["exemple-service"]
 
     @pytest.mark.asyncio
     async def test_parc_state_degrades_gracefully(self):

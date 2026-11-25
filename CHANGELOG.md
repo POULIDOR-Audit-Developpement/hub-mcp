@@ -6,7 +6,7 @@
 
 | Élément | Détail |
 |---------|--------|
-| **standalone_client.py / tests** | IP privée → RFC 5737 (192.0.2.10) ; fixture `exemple-app` → `app-exemple` |
+| **standalone_client.py / tests** | IP privée → RFC 5737 (192.0.2.10) ; fixture d'application réelle → `app-exemple` |
 | **README** | compteur d'outils corrigé et sourcé (66 outils — AST `hub_mcp/tools.py`, tableau par catégorie réconcilié) ; footer « Projet interne » retiré |
 | **Community files** | `SECURITY.md` + `CONTRIBUTING.md` ajoutés |
 | **Tests** | 54 passed |
@@ -37,7 +37,7 @@
   exposé n'est plus appelable. **Breaking assumé** : le défaut passe de `full` à `everyday`
   (bascule à chaud via `opencode.json`, sans restart).
 - **Tests** : 54 — résolution, filtrage miroir, égalité exacte par profil, agrégation,
-  formats réels. Portage 1:1 dans exemple-app (artefact `make sync-hub-tooling`).
+  formats réels. Portage 1:1 dans l'outil interne d'administration IA (artefact `make sync-hub-tooling`).
 
 ## [0.15.0] — 27 octobre 2026
 
@@ -48,7 +48,7 @@
 - **Passthrough pur** : les 2 handlers délèguent à `hub_client.call_hub_endpoint` sans
   aucune déduction de shape ; les réponses du Hub (200/207 `{closed, failed[, rc, output]}`,
   503 si service hôte down) sont retournées telles quelles.
-- **Consommateur** : agent exemple-app — `hub_atelier_close_all` y est classé `irreversible`
+- **Consommateur** : agent d'administration IA — `hub_atelier_close_all` y est classé `irreversible`
   (confirmation humaine obligatoire côté app).
 
 ## [0.4.2] — 20 septembre 2026
