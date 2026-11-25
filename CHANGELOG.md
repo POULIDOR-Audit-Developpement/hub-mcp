@@ -1,5 +1,11 @@
 # Changelog — hub-mcp
 
+## [0.16.3] - 25 novembre 2026
+### ⚡ Neutralisation open source : valeurs d'exemple dans les tests
+| Élément | Détail |
+|---------|--------|
+| **Tests** | Valeurs réelles (adresses IP, noms d'hôtes, identifiants) remplacées par des valeurs d'exemple (3 fichiers). Aucune valeur du parc ne subsiste dans les fichiers suivis (garde `oss-guard` du méta-repo). |
+| **Validation** | Aucune modification fonctionnelle des 66 outils ; tests : 54 passed. |
 ## [0.16.2] - 4 novembre 2026
 
 ### ⚡ Scrub open source + community files
