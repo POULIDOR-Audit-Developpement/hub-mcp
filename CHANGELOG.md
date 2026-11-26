@@ -1,5 +1,12 @@
 # Changelog — hub-mcp
 
+## [0.16.4] - 26 novembre 2026
+### ⚡ README public mis à jour — URL voisine vers poulidor-hub, section Mise à jour d'un déploiement
+
+- **README** : URL du dépôt voisin (`HUBapp_TEMPLATE_base` → lien doc `HUB_MCP.md`) pointant désormais vers les dépôts publics `poulidor-hub` (`HUBapp-template`) ; badge de version aligné sur 0.16.3
+- **README** : nouvelle section « Mise à jour d'un déploiement » — consommation via le méta-repo POULIDOR (sous-module), procédure `git fetch upstream` + `merge --ff-only` + `submodule update --init --recursive`, dépôt public en lecture seule pour les clients
+- **Aucune modification** des 66 outils ; tests inchangés
+
 ## [0.16.3] - 25 novembre 2026
 ### ⚡ Neutralisation open source : valeurs d'exemple dans les tests
 | Élément | Détail |
