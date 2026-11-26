@@ -1,6 +1,6 @@
 # hub-mcp — Serveur MCP du parc POULIDOR
 
-![version](https://img.shields.io/badge/version-0.16.2-blue)
+![version](https://img.shields.io/badge/version-0.16.3-blue)
 
 Serveur MCP (Model Context Protocol) exposant **66 outils** au LLM opencode pour piloter
 le Hub et les applications du parc POULIDOR : gestion des apps, utilisateurs, backups,
@@ -84,9 +84,17 @@ La synchro `hub_mcp/*.py` → `HUBapp_TEMPLATE_base/hub_mcp/` est assurée par
 `make sync-hub-tooling` depuis le template. Vérifier avec
 `make sync-hub-tooling-check` (diff -r).
 
+## Mise à jour d'un déploiement
+
+hub-mcp est consommé par les déploiements via le méta-repo
+[POULIDOR](https://github.com/poulidor-hub/POULIDOR) (sous-module) : la mise à jour
+d'un déploiement passe par sa racine — `git fetch upstream && git merge --ff-only
+upstream/main && git submodule update --init --recursive` — ce dépôt public étant en
+lecture seule pour les clients (GitHub le garantit).
+
 ## Pour aller plus loin
 
-- [HUBapp_TEMPLATE_base/docs/HUB_MCP.md](https://github.com/POULIDOR-Audit-Developpement/HUBapp_TEMPLATE_base/blob/main/docs/HUB_MCP.md) —
+- [HUBapp_TEMPLATE_base/docs/HUB_MCP.md](https://github.com/poulidor-hub/HUBapp-template/blob/main/docs/HUB_MCP.md) —
   guide d'usage des outils côté agent
 - [`hub_mcp/tools.py`](hub_mcp/tools.py) — déclaration des 66 outils (source de vérité)
 - Releases : tags `v*` → wheel + sdist attachés à la GitHub Release
